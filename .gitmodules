@@ -1,0 +1,3 @@
+[submodule "vendor/cdhit"]
+	path = vendor/cdhit
+	url = https://github.com/weizhongli/cdhit.git

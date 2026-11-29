@@ -1,37 +1,36 @@
 [build-system]
-requires = ["hatchling >= 1.26"]
-build-backend = "hatchling.build"
+requires = ["scikit-build-core>=1.0.1"]
+build-backend = "scikit_build_core.build"
 
 [project]
 name = "py-cdhit"
-dependencies = [
-    "pandas",
-]
-requires-python = ">=3.8"
+dependencies = ["pandas"]
+requires-python = ">=3.11"
 authors = [
     {name = "Xiao Yuan", email = "yuanx749@gmail.com"},
 ]
 description = "A Python interface for CD-HIT package."
-readme = "README.md"
 license = "GPL-2.0-only"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "vendor/cdhit/license.txt", "licenses/*"]
 keywords = ["bioinformatics", "sequence-analysis"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: Microsoft :: Windows",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
-dynamic = ["version"]
+dynamic = ["version", "readme"]
 
 [project.optional-dependencies]
 dev = [
-    "pre-commit==3.3.2",
-    "ruff==0.6.9",
-    "pytest>=7.0.0",
-    "pytest-cov>=4.0.0",
-    "notebook>=6.5.4",
+    "pre-commit==4.7.0",
+    "ruff==0.17.6",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "notebook==7.6.5",
 ]
 
 [project.urls]
@@ -39,15 +38,39 @@ Homepage = "https://yuanx749.github.io/py-cdhit/"
 Documentation = "https://yuanx749.github.io/py-cdhit/"
 Repository = "https://github.com/yuanx749/py-cdhit"
 
-[tool.hatch.build.targets.wheel]
-packages = ["pycdhit"]
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+wheel.packages = ["pycdhit"]
+wheel.py-api = "py3"
+sdist.include = ["docs/examples/apd.fasta", "docs/examples/examples.ipynb"]
+sdist.exclude = ["vendor/cdhit/.git"]
 
-[tool.hatch.version]
-path = "pycdhit/__init__.py"
+[[tool.dynamic-metadata]]
+provider = "scikit_build_core.metadata.regex"
+field = "version"
+input = "pycdhit/__init__.py"
+
+[[tool.dynamic-metadata]]
+provider = "scikit_build_core.metadata.fancy_pypi_readme"
+
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+fragments = [{path = "README.md"}]
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'docs/examples/examples\.ipynb'
+replacement = "https://yuanx749.github.io/py-cdhit/examples/examples.html"
+
+[tool.cibuildwheel]
+build = "cp311-* cp315-*"
+skip = "*-musllinux_*"
+test-requires = ["pytest==9.2.0"]
+test-sources = ["tests"]
+test-command = "python -m pytest -q tests"
 
 [tool.ruff]
 line-length = 79
-extend-exclude = ["*.ipynb"]
+extend-exclude = ["*.ipynb", "vendor"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
