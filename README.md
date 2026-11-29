@@ -6,56 +6,52 @@
 
 A Python package for CD-HIT, clustering protein or nucleotide sequences.
 
-This package provides a Python interface for CD-HIT (Cluster Database at High Identity with Tolerance), which has programs for clustering biological sequences with a very fast speed. Specifically, this package contains functions that run commands and read the output files, thus reducing the overhead of switching between languages and writing parsing code when using Python in the data analysis workflows.
+Run CD-HIT from Python and read its output into pandas DataFrames without switching to the shell or writing a custom parser. CD-HIT is bundled, so `pip install py-cdhit` works on Linux, macOS and Windows without installing CD-HIT separately.
 
-Read the documentation [here](https://yuanx749.github.io/py-cdhit/).
+## Installation
+
+```bash
+python -m pip install py-cdhit
+```
+
+Ready-made packages cover 64-bit Linux, macOS 15 or later, and 64-bit Windows. On other systems, pip builds CD-HIT from source (see Development).
+
+To use an external installation, set `CD_HIT_DIR` for the core programs or `CD_HIT_AUXTOOLS_DIR` for the auxiliary tools. An explicit `CDHIT(path=...)` takes precedence.
 
 ## Usage
 
-A simple example on Linux is provided below. See the [notebook](docs/examples/examples.ipynb) for more details.
+Cluster a protein FASTA file at 90% identity and read the cluster assignments into a pandas DataFrame.
 
 ```Python
 from pycdhit import cd_hit, read_clstr
 
-res = cd_hit(
-    i="./docs/examples/apd.fasta",
-    o="./docs/examples/out",
-    c=0.7,
-    d=0,
-    sc=1,
-)
-
-df_clstr = read_clstr("./docs/examples/out.clstr")
+cd_hit(i="proteins.fasta", o="nr90", c=0.9, n=5)
+df_clstr = read_clstr("nr90.clstr")
 ```
 
-Please visit CD-HIT's [documentations](https://github.com/weizhongli/cdhit/wiki) for its installation and the options of commands.
+See the [CD-HIT user guide](https://github.com/weizhongli/cdhit/blob/V4.8.1/doc/cdhit-user-guide.wiki) or try the [example notebook](docs/examples/examples.ipynb).
 
-## Installation
+## Bundled software and citation
 
-First Install CD-HIT. [Mamba](https://mamba.readthedocs.io/) is recommended. For example, to create an environment and install:
-
-```bash
-mamba create -n myenv python=3.10
-mamba activate myenv
-```
-
-```bash
-mamba install -c bioconda cd-hit cd-hit-auxtools
-```
-
-Then install this package from PyPI:
-
-```bash
-pip install py-cdhit
-```
+The source distribution includes [CD-HIT 4.8.1](https://github.com/weizhongli/cdhit/releases/tag/V4.8.1) and its GPL license. When publishing results, cite [Li and Godzik (2006)](https://doi.org/10.1093/bioinformatics/btl158) and [Fu et al. (2012)](https://doi.org/10.1093/bioinformatics/bts565).
 
 ## Development
 
-Install from source after git clone:
+Source builds need a C++ compiler with OpenMP and the zlib development files. On Linux, use GCC. On macOS, install `libomp` with Homebrew and set `OpenMP_ROOT` to the output of `brew --prefix libomp`. On Windows, use MinGW-w64 GCC with libgomp and zlib, set `CMAKE_GENERATOR` to `Ninja`, set `CXX` to the full path to `g++.exe`, and add its directory to `PATH`.
+
+From a Git checkout, initialize the pinned CD-HIT source, install the development tools and run the tests.
 
 ```bash
-cd py-cdhit
-pip install -e '.[dev]'
-pip install -r docs/requirements.txt
-python -m pytest --cov-report term-missing --cov=pycdhit tests/
+git submodule update --init
+python -m pip install -e ".[dev]"
+python -m pytest
 ```
+
+To build the source distribution and a wheel for the current platform, run these commands.
+
+```bash
+python -m pip install build
+python -m build
+```
+
+The archives are written to `dist/`. The **Wheels** workflow runs manually. It builds wheels from the source distribution and tests the installed package on Ubuntu by default, or on all supported platforms when **all** is selected. To build the documentation locally, install `docs/requirements.txt` and run `python -m sphinx -b html docs docs/_build/html`.
