@@ -1,0 +1,78 @@
+name: Wheels
+
+on:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Build on all platforms
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sdist:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install build
+      - run: python -m build --sdist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+
+  wheel:
+    needs: sdist
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.all && '["ubuntu-24.04","ubuntu-24.04-arm","macos-15-intel","macos-15","windows-2022"]' || '["ubuntu-24.04"]') }}
+    runs-on: ${{ matrix.runner }}
+    env:
+      CIBW_ARCHS: native
+      CIBW_MANYLINUX_X86_64_IMAGE: manylinux_2_28
+      CIBW_MANYLINUX_AARCH64_IMAGE: manylinux_2_28
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdist
+          path: dist
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - if: runner.os == 'macOS'
+        run: |
+          brew install libomp
+          echo "OpenMP_ROOT=$(brew --prefix libomp)" >> "$GITHUB_ENV"
+          echo "MACOSX_DEPLOYMENT_TARGET=15.0" >> "$GITHUB_ENV"
+      - if: runner.os == 'Windows'
+        id: msys
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-libgomp
+            mingw-w64-ucrt-x86_64-zlib
+      - if: runner.os == 'Windows'
+        env:
+          MSYS_ROOT: ${{ steps.msys.outputs.msys2-location }}
+        run: |
+          "$env:MSYS_ROOT\ucrt64\bin" >> $env:GITHUB_PATH
+          "CXX=$env:MSYS_ROOT\ucrt64\bin\g++.exe" >> $env:GITHUB_ENV
+          "ZLIB_ROOT=$env:MSYS_ROOT\ucrt64" >> $env:GITHUB_ENV
+          "CMAKE_GENERATOR=Ninja" >> $env:GITHUB_ENV
+      - run: python -m pip install cibuildwheel==4.3.5
+      - shell: bash
+        run: python -m cibuildwheel dist/*.tar.gz --output-dir wheelhouse
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.runner }}
+          path: wheelhouse/*.whl
