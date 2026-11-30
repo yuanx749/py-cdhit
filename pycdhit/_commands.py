@@ -3,6 +3,7 @@
 import os
 import subprocess
 import warnings
+from importlib.metadata import distribution
 from itertools import chain
 from pathlib import Path
 
@@ -14,15 +15,17 @@ PROGS = [
     "cd-hit-div",
     "cd-hit-454",
 ]
-functions = [prog.replace("-", "_") for prog in PROGS]
 
 AUXTOOLS = [
     "cd-hit-dup",
     "cd-hit-lap",
 ]
-aux_functions = [prog.replace("-", "_") for prog in AUXTOOLS]
 
-__all__ = functions + aux_functions
+PROGRAM_DIRS = {
+    **dict.fromkeys(PROGS, "CD_HIT_DIR"),
+    **dict.fromkeys(AUXTOOLS, "CD_HIT_AUXTOOLS_DIR"),
+}
+__all__ = [prog.replace("-", "_") for prog in PROGRAM_DIRS]
 
 
 def _format_options(kwargs: dict):
@@ -33,6 +36,12 @@ def _format_options(kwargs: dict):
 
 
 def _format_program(name: str, path: str = None):
+    if name in PROGRAM_DIRS:
+        path = path or os.getenv(PROGRAM_DIRS[name])
+        if not path:
+            path = distribution("py-cdhit").locate_file("pycdhit/bin")
+        if os.name == "nt":
+            name += ".exe"
     if path:
         dir_ = Path(path).expanduser().resolve()
         return dir_ / name
@@ -59,17 +68,17 @@ def _run(command):
     return completed_process
 
 
-def _create_function(name: str, func_name: str, env_var: str):
+def _create_function(name: str, func_name: str):
     def function(**kwargs) -> subprocess.CompletedProcess:
-        command = [_format_program(name, os.getenv(env_var))]
+        command = [_format_program(name)]
         command.extend(_format_options(kwargs))
         return _run(command)
 
     function.__name__ = func_name
     function.__doc__ = f"""Run command {name}.
 
-        If environment variable `{env_var}` exists,
-        it will be used as the path of the program.
+        Set `{PROGRAM_DIRS[name]}` to a directory to override the bundled
+        executable.
 
         Args:
             **kwargs: Parameters and arguments of the command.
@@ -87,8 +96,5 @@ def _create_function(name: str, func_name: str, env_var: str):
     return function
 
 
-for prog, func in zip(PROGS, functions):
-    globals()[func] = _create_function(prog, func, "CD_HIT_DIR")
-
-for prog, func in zip(AUXTOOLS, aux_functions):
-    globals()[func] = _create_function(prog, func, "CD_HIT_AUXTOOLS_DIR")
+for prog, func in zip(PROGRAM_DIRS, __all__):
+    globals()[func] = _create_function(prog, func)

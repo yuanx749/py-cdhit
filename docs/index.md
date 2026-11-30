@@ -1,5 +1,5 @@
 ```{include} ../README.md
-:end-before: "## Installation"
+:end-before: "## Development"
 :relative-docs: docs/
 ```
 
@@ -8,7 +8,7 @@
 
 Home <self>
 Usage <examples/examples>
-installation
+development
 API reference <generated/pycdhit>
 View on PyPI <https://pypi.org/project/py-cdhit/>
 Source code <https://github.com/yuanx749/py-cdhit>

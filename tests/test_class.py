@@ -3,38 +3,39 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from pycdhit import _class
+from pycdhit import CDHIT, CommandBase, read_fasta
 
 
-class TestCDHIT:
-    cdhit_installed = Path("~/cd-hit/cd-hit-est").expanduser().exists()
+def test_invalid_name():
+    with pytest.raises(ValueError):
+        CDHIT(prog="")
 
-    @pytest.fixture(autouse=True)
-    def init_cdhit(self):
-        self.cdhit = _class.CDHIT(prog="cd-hit-est", path="~/cd-hit")
 
-    def test_invalid_name(self):
-        with pytest.raises(ValueError):
-            _class.CDHIT(prog="")
+def test_help(capsys):
+    CDHIT().help()
+    assert "Usage" in capsys.readouterr().out
 
-    @pytest.mark.skipif(not cdhit_installed, reason="FileNotFoundError")
-    def test_help(self, capsys):
-        self.cdhit.help()
-        assert len(capsys.readouterr().out) > 0
 
-    def test_set_options(self):
-        self.cdhit.set_options(c=0.9, n=10)
-        assert self.cdhit.options == {"c": 0.9, "n": 10}
+def test_cluster(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("PATH", "")
+    monkeypatch.delenv("CD_HIT_DIR", raising=False)
+    sequences = read_fasta(Path(__file__).parent / "data" / "clusters.fasta")
+    command = CDHIT("cd-hit-est").set_options(c=0.9, n=8)
+    fasta, clstr = command.cluster(sequences)
+    assert command.options == {"c": 0.9, "n": 8}
+    assert isinstance(fasta, pd.DataFrame)
+    assert isinstance(clstr, pd.DataFrame)
+    assert list(fasta.identifier) == ["alpha", "gamma"]
+    assert list(clstr.is_representative) == [True, False, True]
 
-    @pytest.mark.skipif(not cdhit_installed, reason="FileNotFoundError")
-    def test_cluster_return_type(self):
-        assert self.cdhit.options == {}
-        fasta_in = pd.DataFrame(
-            {
-                "identifier": ["alpha", "beta", "gamma"],
-                "sequence": ["ACGTA", "CGTC", "CCGCC"],
-            }
-        )
-        fasta, clstr = self.cdhit.cluster(fasta_in)
-        assert isinstance(fasta, pd.DataFrame)
-        assert isinstance(clstr, pd.DataFrame)
+
+def test_explicit_directory_wins(tmp_path, monkeypatch):
+    monkeypatch.setenv("CD_HIT_DIR", str(tmp_path / "environment"))
+    command = CDHIT(path=str(tmp_path))
+    assert command._prog.parent == tmp_path
+    assert CDHIT()._prog.parent == tmp_path / "environment"
+
+
+def test_custom_command_uses_path():
+    assert CommandBase("custom-command")._prog == "custom-command"

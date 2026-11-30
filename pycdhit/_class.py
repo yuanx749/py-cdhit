@@ -18,7 +18,10 @@ class CommandBase:
 
     Args:
         prog: Name of the program.
-        path: Path of the program. Default `None`.
+        path: Directory containing the executable. If omitted, CD-HIT programs
+            use `CD_HIT_DIR` or `CD_HIT_AUXTOOLS_DIR` when set and the bundled
+            executable otherwise. Other programs then use the system search
+            path.
 
     Attributes:
         options (dict): Parameters and arguments.
@@ -71,7 +74,8 @@ class CDHIT(CommandBase):
         prog: Name of the program.
             {'cd-hit', 'cd-hit-2d', 'cd-hit-est', 'cd-hit-est-2d', 'cd-hit-454'},
             default 'cd-hit'.
-        path: Path of the program. Default `None`.
+        path: Directory containing the executable. Takes precedence over
+            `CD_HIT_DIR` and the bundled program.
 
     Attributes:
         options (dict): Parameters and arguments.

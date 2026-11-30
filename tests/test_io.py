@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pandas as pd
 import pandas.testing as tm
 import pytest
@@ -18,6 +16,7 @@ CCGCC
 """
 
 
+# Clusters 0 and 2 from the CD-HIT 4.8.1 user guide, renumbered here.
 CLSTR = """>Cluster 0
 0	2799aa, >PF04998.6|RPOC2_CHLRE/275-3073... *
 >Cluster 1
@@ -28,11 +27,8 @@ CLSTR = """>Cluster 0
 
 
 @pytest.fixture
-def temp_file():
-    test_dir = Path(__file__).resolve().parent
-    file = test_dir / "example"
-    yield file
-    file.unlink()
+def temp_file(tmp_path):
+    return tmp_path / "example"
 
 
 def test_read_fasta(temp_file):
