@@ -1,5 +1,5 @@
-sphinx==7.2.6
-furo==2023.9.10
-myst-nb==1.0.0
-myst-parser==2.0.0
+sphinx==9.1.1
+furo==2025.12.19
+myst-nb==1.4.0
+myst-parser==5.2.0
 sphinx-copybutton==0.5.2
