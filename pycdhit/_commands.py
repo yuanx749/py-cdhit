@@ -4,7 +4,6 @@ import os
 import subprocess
 import warnings
 from importlib.metadata import distribution
-from itertools import chain
 from pathlib import Path
 
 PROGS = [
@@ -29,10 +28,10 @@ __all__ = [prog.replace("-", "_") for prog in PROGRAM_DIRS]
 
 
 def _format_options(kwargs: dict):
-    keys = (f"-{k.replace('_', '-')}" for k in kwargs)
-    values = map(str, kwargs.values())
-    options = chain(*zip(keys, values))
-    return options
+    for key, value in kwargs.items():
+        if value is not None:
+            yield f"-{key.replace('_', '-')}"
+            yield str(value)
 
 
 def _format_program(name: str, path: str = None):
@@ -81,7 +80,7 @@ def _create_function(name: str, func_name: str):
         executable.
 
         Args:
-            **kwargs: Parameters and arguments of the command.
+            **kwargs: Command-line options. Pass ``None`` to omit an option.
 
         Returns:
             The `~subprocess.CompletedProcess`.

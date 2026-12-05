@@ -19,6 +19,11 @@ def isolated_programs(monkeypatch, tmp_path):
     monkeypatch.delenv("CD_HIT_AUXTOOLS_DIR", raising=False)
 
 
+def test_omit_none_options():
+    res = pycdhit.cd_hit_est(i=FASTA, o="out", T=None)
+    assert "-T" not in res.args
+
+
 def test_gzip_openmp(tmp_path):
     source = tmp_path / "input with spaces.fa.gz"
     source.write_bytes(gzip.compress(FASTA.read_bytes()))

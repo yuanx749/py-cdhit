@@ -46,13 +46,17 @@ class CommandBase:
         """Set and update options and arguments.
 
         Args:
-            **kwargs: Options and arguments of the command.
+            **kwargs: Command-line options. Use ``None`` to clear an option.
 
         Returns:
             Instance of self with `options` updated.
 
         """
-        self.options.update(kwargs)
+        for key, value in kwargs.items():
+            if value is None:
+                self.options.pop(key, None)
+            else:
+                self.options[key] = value
         return self
 
     def run(self):
@@ -128,7 +132,8 @@ class CDHIT(CommandBase):
         in_file = Path.cwd() / str(uuid4())
         options["i"] = str(in_file)
         write_fasta(in_file, input1)
-        if "o" not in self.options:
+        temporary_output = options.get("o") is None
+        if temporary_output:
             out_file = Path.cwd() / str(uuid4())
             options["o"] = str(out_file)
         else:
@@ -144,7 +149,7 @@ class CDHIT(CommandBase):
             clstr = read_clstr(out_file.with_suffix(".clstr"))
         finally:
             in_file.unlink()
-            if "o" not in self.options:
+            if temporary_output:
                 out_file.unlink(missing_ok=True)
                 out_file.with_suffix(".clstr").unlink(missing_ok=True)
             if isinstance(input2, pd.DataFrame):

@@ -21,13 +21,21 @@ def test_cluster(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", "")
     monkeypatch.delenv("CD_HIT_DIR", raising=False)
     sequences = read_fasta(Path(__file__).parent / "data" / "clusters.fasta")
-    command = CDHIT("cd-hit-est").set_options(c=0.9, n=8)
+    command = CDHIT("cd-hit-est").set_options(c=0.9, n=8, T=None, M=None, d=0)
     fasta, clstr = command.cluster(sequences)
-    assert command.options == {"c": 0.9, "n": 8}
+    assert "-T" not in command.subprocess.args
+    assert "-M" not in command.subprocess.args
+    assert command.options == {"c": 0.9, "n": 8, "d": 0}
     assert isinstance(fasta, pd.DataFrame)
     assert isinstance(clstr, pd.DataFrame)
     assert list(fasta.identifier) == ["alpha", "gamma"]
     assert list(clstr.is_representative) == [True, False, True]
+
+
+def test_clear_options():
+    command = CDHIT().set_options(T=4, o="saved")
+    command.set_options(T=None, o=None)
+    assert command.options == {}
 
 
 def test_explicit_directory_wins(tmp_path, monkeypatch):
